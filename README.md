@@ -1,5 +1,14 @@
 # MunchyRegional · Conciliador de Inventario
 
+[![CI](https://github.com/jeanrodriguez2008/MunchyRegional/actions/workflows/ci.yml/badge.svg)](https://github.com/jeanrodriguez2008/MunchyRegional/actions/workflows/ci.yml)
+[![Tests](https://img.shields.io/badge/tests-97%20passing-brightgreen)](README.md#5-pruebas-y-verificación)
+[![Next.js](https://img.shields.io/badge/Next.js-15-black?logo=next.js)](https://nextjs.org/)
+[![NestJS](https://img.shields.io/badge/NestJS-11-E0234E?logo=nestjs)](https://nestjs.com/)
+[![Prisma](https://img.shields.io/badge/Prisma-6-2D3748?logo=prisma)](https://www.prisma.io/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![pnpm](https://img.shields.io/badge/pnpm-10-F69220?logo=pnpm)](https://pnpm.io/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Sistema web para **controlar y conciliar el inventario en consignación entre Munchy y Cervecería Regional**. Está construido adaptando la arquitectura completa del conciliador Munchy–Gomby (Next.js + NestJS + Prisma) a los movimientos y fórmulas del archivo **`Control de Inv Regional.xlsx`**.
 
 La consignación funciona así:
