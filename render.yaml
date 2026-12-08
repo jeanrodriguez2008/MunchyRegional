@@ -1,0 +1,33 @@
+# Blueprint de Render (plan free) para el MunchyRegional · Conciliador de Inventario.
+# Un solo servicio web: Next.js en el puerto público y NestJS en 127.0.0.1:4100.
+# La base de datos vive en Neon Tech.
+
+services:
+  - type: web
+    name: munchyregional
+    runtime: node
+    plan: free
+    region: oregon
+    branch: main
+    autoDeployTrigger: commit
+    healthCheckPath: /api/health
+    buildCommand: >-
+      CI=true npx --yes pnpm@10.34.9 install --frozen-lockfile --prod=false &&
+      npx --yes pnpm@10.34.9 --filter ./backend prisma:generate:pg &&
+      npx --yes pnpm@10.34.9 --filter ./backend build &&
+      npx --yes pnpm@10.34.9 --filter ./frontend build
+    startCommand: node scripts/start-single.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: 22.14.0
+      - key: NODE_ENV
+        value: production
+      # Next reenvía /backend/* y /api/* a este host local.
+      - key: BACKEND_URL
+        value: http://127.0.0.1:4100
+      # Neon: cadena "pooled" para la aplicación (con pgbouncer=true)
+      - key: DATABASE_URL
+        sync: false
+      # Neon: cadena "direct" para prisma migrate deploy
+      - key: DIRECT_URL
+        sync: false

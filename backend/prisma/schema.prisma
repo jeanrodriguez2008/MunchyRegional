@@ -1,0 +1,323 @@
+// Esquema portable: Int/Float/String/DateTime, sin enums ni JSON.
+// Para pasar a PostgreSQL: cambiar provider a "postgresql", ajustar
+// DATABASE_URL y regenerar la migración (ver README).
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+/// Producto de Munchy que se controla en consignación en Regional.
+/// El empaque se expresa en tres niveles: caja (BUL/CJA), manga y unidad.
+/// mangasPorCaja × unidadesPorManga = unidadesPorCaja.
+model Product {
+  id              String   @id @default(cuid())
+  code            String   @unique
+  description     String
+  unitsPerBox     Int      @default(1)
+  mangasPerBox    Int      @default(1)
+  unitsPerManga   Int      @default(1)
+  displayUnit     String   @default("MANGA")
+  active          Boolean  @default(true)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  entries    Entry[]
+  invoices   InvoiceLine[]
+  returns    ReturnLine[]
+  stockLines StockCountLine[]
+  openingLines OpeningStockLine[]
+  supplierInvoiceLines SupplierInvoiceLine[]
+
+  @@index([description])
+}
+
+/// Almacén / ubicación. PT-REGIONA es el depósito en consignación de Regional.
+model Warehouse {
+  id        String   @id @default(cuid())
+  code      String   @unique
+  name      String
+  kind      String   @default("REGIONAL") // REGIONAL | MUNCHY | OTRO
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  invoices        InvoiceLine[]
+  entrySources    Entry[]       @relation("EntrySource")
+  entryTargets    Entry[]       @relation("EntryTarget")
+  returnSources   ReturnLine[]  @relation("ReturnSource")
+  returnTargets   ReturnLine[]  @relation("ReturnTarget")
+  stockLines      StockCountLine[]
+
+  @@index([kind])
+}
+
+/// Despacho de Munchy hacia el depósito de Regional (hoja ENTRADAS).
+/// quantity = unidades base (cajas × unidades por caja).
+/// mangas = mangas despachadas (cajas × mangas por caja).
+model Entry {
+  id                String   @id @default(cuid())
+  date              DateTime
+  oc                String?
+  productId         String
+  quantity          Int      // unidades normalizadas
+  mangas            Int      @default(0)
+  unit              String   @default("CJA")
+  rawQuantity       Float    // cantidad en la unidad declarada (cajas)
+  sourceWarehouseId String?
+  targetWarehouseId String?
+  route             String?
+  docNumber         String?
+  transferNumber    String?
+  driver            String?
+  notes             String?
+  importBatchId     String?
+  createdAt         DateTime @default(now())
+
+  product         Product      @relation(fields: [productId], references: [id])
+  sourceWarehouse Warehouse?   @relation("EntrySource", fields: [sourceWarehouseId], references: [id])
+  targetWarehouse Warehouse?   @relation("EntryTarget", fields: [targetWarehouseId], references: [id])
+  importBatch     ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+
+  @@index([productId, date])
+  @@index([docNumber])
+  @@index([transferNumber])
+  @@index([importBatchId])
+}
+
+/// Consumo / facturación de Regional (hoja FACTURACIÓN).
+/// En esta hoja la cantidad se registra en MANGAS.
+model InvoiceLine {
+  id                String   @id @default(cuid())
+  date              DateTime
+  productId         String
+  unit              String   @default("MANGA")
+  quantity          Float    // mangas declaradas
+  totalUnits        Int      // unidades normalizadas (base de conciliación)
+  client            String?
+  docNumber         String?
+  transferNumber    String?
+  route             String?
+  warehouseId       String?
+  oc                String?
+  status            String   @default("Contabilizado")
+  reason            String?
+  importBatchId     String?
+  createdAt         DateTime @default(now())
+
+  product     Product      @relation(fields: [productId], references: [id])
+  warehouse   Warehouse?   @relation(fields: [warehouseId], references: [id])
+  importBatch ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+
+  @@index([productId, date])
+  @@index([warehouseId])
+  @@index([docNumber])
+  @@index([transferNumber])
+  @@index([oc])
+}
+
+/// Devolución de Regional hacia Munchy (hoja DEVOLUCIONES).
+model ReturnLine {
+  id                  String   @id @default(cuid())
+  date                DateTime
+  productId           String
+  quantity            Int      // unidades normalizadas
+  mangas              Int      @default(0)
+  unit                String   @default("CJA")
+  rawQuantity         Float
+  sourceWarehouseId   String?
+  targetWarehouseId   String?
+  route               String?
+  docNumber           String?
+  transferNumber      String?
+  driver              String?
+  reason              String?
+  importBatchId       String?
+  createdAt           DateTime @default(now())
+
+  product           Product      @relation(fields: [productId], references: [id])
+  sourceWarehouse   Warehouse?   @relation("ReturnSource", fields: [sourceWarehouseId], references: [id])
+  targetWarehouse   Warehouse?   @relation("ReturnTarget", fields: [targetWarehouseId], references: [id])
+  importBatch       ImportBatch? @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+
+  @@index([productId, date])
+  @@index([transferNumber])
+  @@index([importBatchId])
+}
+
+/// Foto de inventario inicial en consignación (Hoja7 del Excel).
+model OpeningStock {
+  id            String    @id @default(cuid())
+  date          DateTime
+  label         String
+  source        String    @default("CARGA")
+  notes         String?
+  importBatchId String?
+  createdAt     DateTime  @default(now())
+
+  importBatch ImportBatch?       @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  lines       OpeningStockLine[]
+
+  @@index([date])
+}
+
+model OpeningStockLine {
+  id             String @id @default(cuid())
+  openingStockId String
+  productId      String
+  quantity       Int    // unidades normalizadas
+  mangas         Int    @default(0)
+  unit           String @default("MANGA")
+  rawQuantity    Float
+
+  openingStock OpeningStock @relation(fields: [openingStockId], references: [id], onDelete: Cascade)
+  product      Product      @relation(fields: [productId], references: [id])
+
+  @@unique([openingStockId, productId])
+  @@index([openingStockId])
+}
+
+/// Toma física del inventario en consignación (PT-REGIONA).
+model StockCount {
+  id            String    @id @default(cuid())
+  date          DateTime
+  label         String
+  source        String    @default("CARGA")
+  notes         String?
+  importBatchId String?
+  createdAt     DateTime  @default(now())
+
+  importBatch ImportBatch?      @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+  lines       StockCountLine[]
+
+  @@index([date])
+}
+
+model StockCountLine {
+  id           String @id @default(cuid())
+  stockCountId String
+  productId    String
+  warehouseId  String
+  quantity     Int    // unidades normalizadas
+  mangas       Int    @default(0)
+  unit         String @default("MANGA")
+  rawQuantity  Float
+
+  stockCount StockCount @relation(fields: [stockCountId], references: [id], onDelete: Cascade)
+  product    Product    @relation(fields: [productId], references: [id])
+  warehouse  Warehouse  @relation(fields: [warehouseId], references: [id])
+
+  @@unique([stockCountId, productId, warehouseId])
+  @@index([stockCountId])
+}
+
+model ImportBatch {
+  id            String    @id @default(cuid())
+  type          String // ENTRIES | INVOICES | RETURNS | STOCK_COUNTS | OPENING_STOCKS | SUPPLIER_INVOICES
+  fileName      String
+  status        String // VALIDATED | COMMITTED | DISCARDED
+  totalRows     Int       @default(0)
+  validRows     Int       @default(0)
+  errorRows     Int       @default(0)
+  rowsJson      String // filas normalizadas listas para confirmar
+  errorsJson    String // errores por fila
+  previewJson   String // filas para mostrar en el cliente
+  createdAt     DateTime  @default(now())
+  committedAt   DateTime?
+
+  entries     Entry[]
+  invoices    InvoiceLine[]
+  returns     ReturnLine[]
+  stockCounts StockCount[]
+  openingStocks OpeningStock[]
+  supplierInvoices SupplierInvoice[]
+
+  @@index([createdAt])
+  @@index([status])
+}
+
+/// Factura que Munchy emite a Regional por lo consumido en consignación.
+/// Cubre una o varias O/C: la O/C vive en cada línea.
+model SupplierInvoice {
+  id            String    @id @default(cuid())
+  supplier      String    @default("MUNCHY")
+  number        String // N° de factura de Munchy
+  date          DateTime // fecha de emisión
+  periodFrom    DateTime? // periodo que cubre el corte
+  periodTo      DateTime?
+  status        String    @default("ACTIVA") // ACTIVA | ANULADA
+  notes         String?
+  annulReason   String?
+  annulledAt    DateTime?
+  annulledBy    String?
+  importBatchId String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  lines       SupplierInvoiceLine[]
+  importBatch ImportBatch?         @relation(fields: [importBatchId], references: [id], onDelete: SetNull)
+
+  // Sin unique: una factura anulada conserva su número y permite cargar
+  // después una factura corregida con el mismo número.
+  @@index([supplier, number])
+  @@index([date])
+  @@index([number])
+}
+
+model SupplierInvoiceLine {
+  id                String @id @default(cuid())
+  supplierInvoiceId String
+  oc                String // O/C de Regional a Munchy que cubre esta línea
+  productId         String
+  quantity          Int // unidades normalizadas facturadas
+  unit              String   @default("UND")
+  rawQuantity       Float // cantidad en la unidad declarada
+  amount            Float // monto USD de la línea
+
+  supplierInvoice SupplierInvoice @relation(fields: [supplierInvoiceId], references: [id], onDelete: Cascade)
+  product         Product         @relation(fields: [productId], references: [id])
+
+  @@index([supplierInvoiceId])
+  @@index([oc])
+  @@index([productId])
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  username              String    @unique
+  fullName              String
+  email                 String?   @unique
+  passwordHash          String
+  role                  String    @default("USER") // ADMIN | USER | REGIONAL
+  status                String    @default("ACTIVE") // ACTIVE | BLOCKED
+  securityQuestion1Id   String
+  securityAnswer1Hash   String
+  securityQuestion2Id   String
+  securityAnswer2Hash   String
+  lastLoginAt           DateTime?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  sessions Session[]
+
+  @@index([role])
+  @@index([status])
+}
+
+model Session {
+  id         String   @id @default(cuid())
+  tokenHash  String   @unique
+  userId     String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  lastUsedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([expiresAt])
+}

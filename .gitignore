@@ -1,0 +1,27 @@
+node_modules/
+dist/
+.next/
+coverage/
+*.log
+*.tsbuildinfo
+
+# Base de datos local
+backend/dev.db
+backend/dev.db-journal
+backend/prisma/dev.db
+backend/prisma/dev.db-journal
+
+# Esquema PostgreSQL generado en build (la fuente de verdad es schema.prisma)
+backend/prisma/postgres/schema.prisma
+
+# Entorno
+.env
+.env.local
+!.env.example
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Datos reales del cliente (no publicar)
+Control de Inv Regional.xlsx

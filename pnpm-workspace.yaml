@@ -1,0 +1,16 @@
+packages:
+  - backend
+  - frontend
+
+allowBuilds:
+  '@prisma/client': true
+  '@prisma/engines': true
+  esbuild: true
+  prisma: true
+
+# pnpm 10+: permite los scripts de instalación que Prisma necesita para descargar engines.
+onlyBuiltDependencies:
+  - '@prisma/client'
+  - '@prisma/engines'
+  - esbuild
+  - prisma
