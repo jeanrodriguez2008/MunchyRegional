@@ -7,7 +7,8 @@ services:
     name: munchyregional
     runtime: node
     plan: free
-    region: oregon
+    # Neon está en us-east-1; Virginia reduce la latencia.
+    region: virginia
     branch: main
     autoDeployTrigger: commit
     healthCheckPath: /api/health
@@ -30,4 +31,7 @@ services:
         sync: false
       # Neon: cadena "direct" para prisma migrate deploy
       - key: DIRECT_URL
+        sync: false
+      # Contraseña inicial del usuario webmaster (cámbiala en el primer acceso).
+      - key: WEBMASTER_PASSWORD
         sync: false
