@@ -22,7 +22,6 @@ const emptyItem = {
 
 const emptyForm = {
   date: todayIso(),
-  oc: '',
   notes: '',
   items: [{ id: 1, ...emptyItem }],
 };
@@ -47,7 +46,7 @@ export function EntryForm() {
     return total + (factor && raw > 0 ? Math.round(raw * factor.factor) : 0);
   }, 0);
 
-  function update<K extends 'date' | 'oc' | 'notes'>(key: K, value: string) {
+  function update<K extends 'date' | 'notes'>(key: K, value: string) {
     setForm((current) => ({ ...current, [key]: value }));
     setErrors((current) => ({ ...current, [key]: '' }));
   }
@@ -100,7 +99,6 @@ export function EntryForm() {
     event.preventDefault();
     const parsed = entryBatchSchema.safeParse({
       date: form.date,
-      oc: form.oc,
       notes: form.notes,
       items: form.items.map(({ productId, unit, quantity }) => ({
         productId,
@@ -132,7 +130,6 @@ export function EntryForm() {
       for (const item of parsed.data.items) {
         const values: EntryFormValues = {
           date: parsed.data.date,
-          oc: parsed.data.oc,
           notes: parsed.data.notes,
           ...item,
         };
@@ -199,26 +196,16 @@ export function EntryForm() {
       </CardHeader>
       <CardContent className="pt-4">
         <form onSubmit={submit} className="space-y-3">
-          <div className="grid grid-cols-2 gap-3">
-            <Field label="Fecha">
-              <Input
-                type="date"
-                value={form.date}
-                onChange={(event) => update('date', event.target.value)}
-                disabled={saving}
-                required
-              />
-              {errors.date ? <p className="mt-1 text-[11px] text-red-600">{errors.date}</p> : null}
-            </Field>
-            <Field label="O/C">
-              <Input
-                value={form.oc}
-                onChange={(event) => update('oc', event.target.value)}
-                placeholder="Orden de compra"
-                disabled={saving}
-              />
-            </Field>
-          </div>
+          <Field label="Fecha">
+            <Input
+              type="date"
+              value={form.date}
+              onChange={(event) => update('date', event.target.value)}
+              disabled={saving}
+              required
+            />
+            {errors.date ? <p className="mt-1 text-[11px] text-red-600">{errors.date}</p> : null}
+          </Field>
 
           <div className="space-y-3">
             {form.items.map((item, index) => {
