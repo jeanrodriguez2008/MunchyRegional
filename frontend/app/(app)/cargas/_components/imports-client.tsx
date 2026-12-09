@@ -27,6 +27,7 @@ import { formatDate, formatDateTime, formatNumber } from '@/lib/format';
 import type { ImportBatch, ImportBatchDetail, ImportType } from '@/lib/types';
 import { usePagination } from '@/lib/use-pagination';
 import { cn } from '@/lib/utils';
+import { BulkUploadDialog } from './bulk-upload-dialog';
 
 const TEMPLATES: { type: ImportType; label: string }[] = [
   { type: 'OPENING_STOCKS', label: 'Inventario inicial' },
@@ -48,6 +49,8 @@ export function ImportsClient() {
   const confirm = useConfirm();
   const [detailId, setDetailId] = useState<string | null>(null);
   const [workingId, setWorkingId] = useState<string | null>(null);
+  const [uploadOpen, setUploadOpen] = useState(false);
+  const [uploadType, setUploadType] = useState<ImportType>('ENTRIES');
 
   const importsQuery = useQuery({
     queryKey: ['imports', 'history'],
@@ -107,6 +110,11 @@ export function ImportsClient() {
     }
   }
 
+  function openUpload(type: ImportType = 'ENTRIES') {
+    setUploadType(type);
+    setUploadOpen(true);
+  }
+
   return (
     <div>
       <PageHeader
@@ -115,16 +123,22 @@ export function ImportsClient() {
         description="Cada archivo que subes queda registrado. Las cargas pendientes pueden confirmarse o descartarse; las confirmadas ya impactaron el inventario."
         icon={UploadCloud}
         actions={
-          <Button
-            variant="secondary"
-            onClick={() => void importsQuery.refetch()}
-            disabled={importsQuery.isFetching}
-          >
-            <RefreshCw
-              className={cn('h-4 w-4', importsQuery.isFetching && 'animate-spin')}
-            />
-            Actualizar
-          </Button>
+          <>
+            <Button onClick={() => openUpload()}>
+              <UploadCloud className="h-4 w-4" />
+              Subir archivo
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={() => void importsQuery.refetch()}
+              disabled={importsQuery.isFetching}
+            >
+              <RefreshCw
+                className={cn('h-4 w-4', importsQuery.isFetching && 'animate-spin')}
+              />
+              Actualizar
+            </Button>
+          </>
         }
       />
 
@@ -176,7 +190,13 @@ export function ImportsClient() {
           <EmptyState
             icon={UploadCloud}
             title="Sin cargas todavía"
-            description="Descarga una plantilla, llénala y súbela desde el módulo correspondiente. Aquí verás la auditoría."
+            description="Sube tu primer Excel para comenzar. Aquí verás la auditoría de cada archivo importado."
+            action={
+              <Button size="sm" onClick={() => openUpload()}>
+                <UploadCloud className="h-3.5 w-3.5" />
+                Seleccionar archivo
+              </Button>
+            }
           />
         ) : (
           <TableWrap className="rounded-none border-x-0 border-b-0">
@@ -393,6 +413,12 @@ export function ImportsClient() {
           <p className="py-6 text-center text-sm text-red-600">No se pudo cargar el detalle.</p>
         )}
       </Dialog>
+
+      <BulkUploadDialog
+        open={uploadOpen}
+        onClose={() => setUploadOpen(false)}
+        initialType={uploadType}
+      />
     </div>
   );
 }

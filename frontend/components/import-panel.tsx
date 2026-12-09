@@ -75,9 +75,12 @@ const TYPE_INFO: Record<
 export function ImportPanel({
   type,
   onCommitted,
+  embedded = false,
 }: {
   type: ImportType;
   onCommitted?: () => void;
+  /** Quita el marco de tarjeta; útil cuando el panel vive dentro de un diálogo. */
+  embedded?: boolean;
 }) {
   const queryClient = useQueryClient();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -153,8 +156,13 @@ export function ImportPanel({
   const previewPagination = usePagination(preview?.rows ?? []);
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="flex-col gap-1 sm:flex-row sm:items-center sm:justify-between">
+    <Card className={cn('overflow-hidden', embedded && 'overflow-visible border-0 shadow-none')}>
+      <CardHeader
+        className={cn(
+          'flex-col gap-1 sm:flex-row sm:items-center sm:justify-between',
+          embedded && 'px-0 pt-0',
+        )}
+      >
         <div>
           <CardTitle className="flex items-center gap-2">
             <FileSpreadsheet className="h-4 w-4 text-brand-600" />
@@ -169,7 +177,7 @@ export function ImportPanel({
         </a>
       </CardHeader>
 
-      <CardContent className="space-y-4 pt-4">
+      <CardContent className={cn('space-y-4 pt-4', embedded && 'px-0 pb-0')}>
         {!preview && !loading ? (
           <div
             onDragOver={(event) => {
@@ -194,16 +202,16 @@ export function ImportPanel({
               <UploadCloud className="h-5 w-5" />
             </div>
             <p className="mt-3 text-sm font-medium text-neutral-800">
-              Arrastra el Excel aquí o{' '}
-              <button
-                type="button"
-                onClick={() => inputRef.current?.click()}
-                className="font-semibold text-brand-700 underline decoration-brand-300 underline-offset-2 hover:text-brand-800"
-              >
-                selecciona un archivo
-              </button>
+              Arrastra el Excel aquí o usa el botón
             </p>
-            <p className="mt-1 text-[11px] text-neutral-500">{info.templateNote}</p>
+            <Button
+              size="sm"
+              className="mt-2.5"
+              onClick={() => inputRef.current?.click()}
+            >
+              <UploadCloud className="h-3.5 w-3.5" /> Seleccionar archivo
+            </Button>
+            <p className="mt-2 text-[11px] text-neutral-500">{info.templateNote}</p>
             {info.mergeNote ? (
               <p className="mt-1 text-[10px] text-neutral-500">{info.mergeNote}</p>
             ) : null}
