@@ -8,7 +8,6 @@ export const invoiceSchema = z.object({
   client: z.string().max(200).optional(),
   docNumber: z.string().max(80).optional(),
   warehouseId: z.string().optional(),
-  oc: z.string().max(60).optional(),
   status: z.string().max(40).optional(),
   reason: z.string().max(200).optional(),
 });

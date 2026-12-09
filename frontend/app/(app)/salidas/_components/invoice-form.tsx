@@ -22,7 +22,6 @@ const emptyForm = {
   client: '',
   docNumber: '',
   warehouseId: '',
-  oc: '',
   status: 'Contabilizado',
   reason: '',
 };
@@ -40,10 +39,6 @@ export function InvoiceForm() {
   const warehousesQuery = useQuery({
     queryKey: ['warehouses'],
     queryFn: () => api.get<Warehouse[]>('/warehouses'),
-  });
-  const ocOptionsQuery = useQuery({
-    queryKey: ['oc-options'],
-    queryFn: () => api.get<string[]>('/billing/oc-options'),
   });
 
   const products = productsQuery.data ?? [];
@@ -174,23 +169,6 @@ export function InvoiceForm() {
               onChange={(event) => update('client', event.target.value)}
               placeholder="Razón social"
             />
-          </Field>
-
-          <Field
-            label="O/C (opcional)"
-            hint="Asigna la venta a una orden de compra del corte; si la dejas vacía, se asigna sola por FIFO."
-          >
-            <Input
-              list="salidas-oc-options"
-              value={form.oc}
-              onChange={(event) => update('oc', event.target.value)}
-              placeholder="Número de O/C"
-            />
-            <datalist id="salidas-oc-options">
-              {(ocOptionsQuery.data ?? []).map((oc) => (
-                <option key={oc} value={oc} />
-              ))}
-            </datalist>
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
