@@ -35,4 +35,17 @@ describe('buildImportTemplate', () => {
 
     expect(workbook.getWorksheet('PLANTILLA')?.getCell('E2').value).toBeNull();
   });
+
+  it('omits the O/C column from entries and invoices templates', async () => {
+    for (const type of ['ENTRIES', 'INVOICES'] as const) {
+      const buffer = await buildImportTemplate(type, products, []);
+      const workbook = new ExcelJS.Workbook();
+      await workbook.xlsx.load(buffer as unknown as ArrayBuffer);
+
+      const sheet = workbook.getWorksheet('PLANTILLA');
+      const header: unknown[] = [];
+      sheet?.getRow(1).eachCell((cell) => header.push(cell.value));
+      expect(header).not.toContain('O/C');
+    }
+  });
 });

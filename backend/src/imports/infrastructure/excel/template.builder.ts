@@ -35,7 +35,6 @@ const COLUMNS: Record<ImportType, TemplateColumn[]> = {
     { header: 'N°. DOC', width: 18, kind: 'text' },
     { header: 'N° TRF', width: 18, kind: 'text' },
     { header: 'CHOFER', width: 26, kind: 'text' },
-    { header: 'O/C', width: 16, kind: 'text' },
   ],
   INVOICES: [
     { header: 'FECHA', width: 14, kind: 'date' },
@@ -93,7 +92,6 @@ const NOTES: Record<ImportType, string[]> = {
   ENTRIES: [
     'Carga los despachos de Munchy al depósito en consignación PT-REGIONA.',
     'La columna BUL/CJA se expresa en cajas; el sistema calcula mangas y unidades con el catálogo.',
-    'La O/C es opcional y sirve para rastrear la orden de compra.',
   ],
   INVOICES: [
     'Carga el consumo/facturación de Regional. Cada fila resta inventario en consignación.',
