@@ -184,7 +184,7 @@ export function EntriesClient() {
               productId={productId}
               from={from}
               to={to}
-              searchPlaceholder="Buscar producto, doc, TRF o ruta"
+              searchPlaceholder="Buscar producto, O/C, doc, TRF o ruta"
               onSearchChange={(value) => updateFilter(setSearch, value)}
               onProductChange={(value) => updateFilter(setProductId, value)}
               onFromChange={(value) => updateFilter(setFrom, value)}
@@ -235,6 +235,7 @@ export function EntriesClient() {
                         </TH>
                       ) : null}
                       <TH>Fecha</TH>
+                      <TH>O/C</TH>
                       <TH>Producto</TH>
                       <TH className="text-right">Cajas</TH>
                       <TH className="text-right">Mangas</TH>
@@ -267,6 +268,9 @@ export function EntriesClient() {
                           </TD>
                         ) : null}
                         <TD className="whitespace-nowrap text-xs">{formatDate(entry.date)}</TD>
+                        <TD className="whitespace-nowrap font-mono text-[11px] text-neutral-600">
+                          {entry.oc || '—'}
+                        </TD>
                         <TD className="max-w-[300px]">
                           <p className="font-mono text-[11px] text-neutral-500">
                             {entry.productCode}
